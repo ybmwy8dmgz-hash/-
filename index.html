@@ -17,7 +17,6 @@
       --primary: #2563eb;
       --primary-hover: #1d4ed8;
       --chip-bg: #f1f5f9;
-      --accent-bg: #eff6ff;
     }
     body.dark {
       --bg: #0f172a;
@@ -28,7 +27,6 @@
       --primary: #3b82f6;
       --primary-hover: #2563eb;
       --chip-bg: #334155;
-      --accent-bg: #1e3a8a;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
@@ -37,9 +35,7 @@
     h1 { font-size: 1.35rem; margin: 0; }
     .header-btns { display: flex; gap: 8px; }
     button { cursor: pointer; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 0.85rem; }
-    button:hover { opacity: 0.9; }
     .btn-primary { background: var(--primary); color: #fff; border: none; font-weight: 600; padding: 10px 18px; font-size: 0.95rem; }
-    .btn-primary:hover { background: var(--primary-hover); }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
     .label { font-size: 0.8rem; font-weight: 600; color: var(--muted); margin-bottom: 8px; display: block; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
@@ -58,7 +54,6 @@
     .api-bar input { flex: 1; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); }
     .history-item { padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 0.88rem; }
     .history-item:last-child { border-bottom: none; }
-    .history-item:hover { background: var(--chip-bg); }
   </style>
 </head>
 <body>
@@ -72,7 +67,7 @@
     </header>
 
     <div class="card api-bar" id="api-bar">
-      <input type="password" id="api-key" placeholder="Gemini API 키를 입력하세요 (로컬에 안전하게 저장됨)" />
+      <input type="password" id="api-key" placeholder="Gemini API 키를 입력하세요" />
       <button class="btn-primary" onclick="saveApi()">저장</button>
     </div>
 
@@ -248,13 +243,17 @@
       if (imageBase64) parts.push({ inlineData: { mimeType: 'image/jpeg', data: imageBase64 } });
 
       try {
-        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`, {
+        const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent?key=${key}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ contents: [{ parts }] })
         });
         const data = await resp.json();
-        const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || '응답을 받지 못했습니다. API 키를 확인해주세요.';
+        if (data.error) {
+          resDiv.textContent = '오류 발생: ' + data.error.message;
+          return;
+        }
+        const ans = data?.candidates?.[0]?.content?.parts?.[0]?.text || '응답을 받지 못했습니다.';
         resDiv.textContent = ans;
         if (window.renderMathInElement) {
           renderMathInElement(resDiv, {
@@ -263,7 +262,7 @@
         }
         saveHistory(text || '[사진 문제]', ans);
       } catch (err) {
-        resDiv.textContent = '오류가 발생했습니다: ' + err.message;
+        resDiv.textContent = '네트워크 오류: ' + err.message;
       }
     }
 
